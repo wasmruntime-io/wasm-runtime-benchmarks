@@ -2,7 +2,7 @@
 # =============================================================================
 # Build Wasm Workloads
 #
-# Compiles all Rust source files to .wasm using wasm32-wasi target.
+# Compiles all Rust source files to .wasm using wasm32-wasip1 target.
 # =============================================================================
 
 set -e
@@ -30,10 +30,10 @@ if ! command -v rustc &> /dev/null; then
     exit 1
 fi
 
-# Ensure wasm32-wasi target is installed
-if ! rustup target list --installed | grep -q wasm32-wasi; then
-    log_info "Installing wasm32-wasi target..."
-    rustup target add wasm32-wasi
+# Ensure wasm32-wasip1 target is installed
+if ! rustup target list --installed | grep -q wasm32-wasip1; then
+    log_info "Installing wasm32-wasip1 target..."
+    rustup target add wasm32-wasip1
 fi
 
 # Build each workload
@@ -50,7 +50,7 @@ build_workload() {
     log_info "Compiling $name.rs -> $name.wasm"
     
     rustc \
-        --target wasm32-wasi \
+        --target wasm32-wasip1 \
         --crate-type cdylib \
         -C opt-level=3 \
         -C lto=yes \
