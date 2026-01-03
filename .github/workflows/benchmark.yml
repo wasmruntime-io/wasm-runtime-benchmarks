@@ -1,0 +1,94 @@
+name: Wasm Runtime Benchmarks
+
+on:
+  schedule:
+    # Run weekly on Sunday at 00:00 UTC
+    - cron: '0 0 * * 0'
+  push:
+    branches: [main]
+    paths:
+      - 'workloads/**'
+      - 'scripts/**'
+      - 'runtimes/**'
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: 'Number of iterations per benchmark'
+        required: false
+        default: '50'
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-22.04
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-action@stable
+        with:
+          targets: wasm32-wasi
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      # Install Wasm Runtimes
+      - name: Install Wasmtime
+        run: curl https://wasmtime.dev/install.sh -sSf | bash
+        
+      - name: Install Wasmer
+        run: curl https://get.wasmer.io -sSfL | sh
+        
+      - name: Install WasmEdge
+        run: curl -sSf https://raw.githubusercontent.com/WasmEdge/WasmEdge/master/utils/install.sh | bash
+        
+      - name: Install wazero
+        run: go install github.com/aspect-build/wazero/cmd/wazero@latest
+
+      - name: Add runtimes to PATH
+        run: |
+          echo "$HOME/.wasmtime/bin" >> $GITHUB_PATH
+          echo "$HOME/.wasmer/bin" >> $GITHUB_PATH
+          echo "$HOME/.wasmedge/bin" >> $GITHUB_PATH
+          echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
+
+      # Build and Run
+      - name: Build Workloads
+        run: |
+          cd workloads
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Run Benchmarks
+        run: |
+          python3 scripts/run_benchmark.py \
+            --iterations ${{ github.event.inputs.iterations || '50' }} \
+            --output results/latest.json
+
+      - name: Archive Results
+        run: |
+          mkdir -p results/history
+          cp results/latest.json "results/history/$(date +%Y-%m-%d).json"
+
+      - name: Upload Results
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: results/
+
+      - name: Commit Results
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add results/
+          git diff --staged --quiet || git commit -m "Update benchmark results [skip ci]"
+          git push

@@ -1,0 +1,29 @@
+{
+    "version": "1.0.0",
+    "environment": {
+        "os": "Placeholder - run benchmarks to generate real data",
+        "timestamp": "2026-01-03T00:00:00Z"
+    },
+    "parameters": {
+        "iterations": 50,
+        "warmup": 10
+    },
+    "runtimes": {
+        "wasmtime": {
+            "version": "placeholder",
+            "workloads": {
+                "noop": {
+                    "median_ms": 0,
+                    "note": "Run ./scripts/run_all.sh to generate real data"
+                },
+                "fibonacci": {
+                    "median_ms": 0
+                },
+                "memory_ops": {
+                    "median_ms": 0
+                }
+            }
+        }
+    },
+    "_comment": "This is a placeholder file. Run the benchmarks to generate real data."
+}
