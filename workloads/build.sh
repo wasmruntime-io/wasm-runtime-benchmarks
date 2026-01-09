@@ -9,7 +9,10 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="$SCRIPT_DIR/src"
-OUT_DIR="$SCRIPT_DIR"
+OUT_DIR="$SCRIPT_DIR/bin"
+
+# Create bin directory if it doesn't exist
+mkdir -p "$OUT_DIR"
 
 # Colors
 GREEN='\033[0;32m'
@@ -81,4 +84,5 @@ echo ""
 echo "Generated files:"
 ls -lh "$OUT_DIR"/*.wasm 2>/dev/null || echo "  (no .wasm files found)"
 echo ""
+echo "All .wasm files are now in: $OUT_DIR"
 echo "Next: python3 scripts/run_benchmark.py"

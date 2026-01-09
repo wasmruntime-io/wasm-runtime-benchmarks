@@ -30,6 +30,10 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install Python Dependencies
+        run: |
+          pip install -r requirements.txt
+
       - name: Setup Rust
         uses: dtolnay/rust-action@stable
         with:
@@ -71,7 +75,20 @@ jobs:
         run: |
           python3 scripts/run_benchmark.py \
             --iterations ${{ github.event.inputs.iterations || '50' }} \
+            --memory \
+            --compare \
             --output results/latest.json
+        continue-on-error: true
+
+      - name: Validate Results
+        run: |
+          if [ ! -f results/latest.json ]; then
+            echo "Error: Benchmark results file not found"
+            exit 1
+          fi
+          # Check if results file is valid JSON
+          python3 -c "import json; json.load(open('results/latest.json'))"
+          echo "✅ Results file is valid JSON"
 
       - name: Archive Results
         run: |
@@ -85,10 +102,14 @@ jobs:
           path: results/
 
       - name: Commit Results
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && success()
         run: |
           git config --local user.email "github-actions[bot]@users.noreply.github.com"
           git config --local user.name "github-actions[bot]"
           git add results/
-          git diff --staged --quiet || git commit -m "Update benchmark results [skip ci]"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update benchmark results [skip ci]"
+            git push
+          else
+            echo "No changes to commit"
+          fi

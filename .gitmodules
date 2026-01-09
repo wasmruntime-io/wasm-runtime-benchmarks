@@ -1,0 +1,5 @@
+[submodule "wasm-score"]
+	path = wasm-score
+	url = https://github.com/bytecodealliance/wasm-score.git
+	branch = main
+

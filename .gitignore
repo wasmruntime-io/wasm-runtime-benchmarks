@@ -33,3 +33,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Planning documents (not for commit)
+docs/plan/

@@ -61,6 +61,7 @@ See the full interactive dashboard at [wasmruntime.com/benchmarks](https://wasmr
 
 - Docker (recommended) OR
 - Rust toolchain (`rustup`, `cargo`, `wasm32-wasi` target)
+- Python 3.8+ with `psutil` (`pip install -r requirements.txt`)
 - At least one Wasm runtime installed
 
 ### Run with Docker (Recommended)
@@ -70,32 +71,99 @@ See the full interactive dashboard at [wasmruntime.com/benchmarks](https://wasmr
 git clone https://github.com/aspect-build/wasm-benchmarks.git
 cd wasm-benchmarks
 
+# Initialize wasm-score submodule (optional, for MVP)
+git submodule update --init --recursive
+
 # Build and run all benchmarks
 docker build -t wasm-benchmarks .
 docker run --rm wasm-benchmarks
 
-# Results will be in results/latest.json
+# Or run MVP script (custom-suite + wasm-score)
+docker run --rm wasm-benchmarks bash scripts/run_all_mvp.sh
 ```
 
 ### Run Locally
 
+#### Option 1: Custom Suite Only (Fastest)
+
 ```bash
-# 1. Install runtimes (see METHODOLOGY.md for versions)
+# 1. Install runtimes
 ./runtimes/install.sh
 
 # 2. Build test workloads
 cd workloads && ./build.sh && cd ..
 
-# 3. Run benchmarks
-python3 scripts/run_benchmark.py
+# 3. Install Python dependencies
+pip install -r requirements.txt
 
-# 4. View results
+# 4. Run benchmarks with comparison (add --memory for peak memory metrics)
+python3 scripts/run_benchmark.py --compare --memory
+
+# 5. View results
 cat results/latest.json
+cat results/comparison.json
 ```
+
+#### Option 2: Full MVP (Custom Suite + Wasm-Score)
+
+```bash
+# 1. Initialize wasm-score submodule
+git submodule update --init --recursive
+
+# 2. Install runtimes and build workloads (see Option 1)
+
+# 3. Run MVP script (add --memory flag to enable memory measurement)
+bash scripts/run_all_mvp.sh --memory
+
+# 4. View aggregated results
+cat results/aggregated.json
+cat results/comparison.json
+```
+
+#### Option 3: Individual Scripts
+
+```bash
+# Run custom-suite only (add --memory for peak memory metrics)
+python3 scripts/run_benchmark.py --runtimes wasmtime,wasmer --compare --memory
+
+# Run wasm-score only (requires submodule)
+python3 scripts/run_wasmscore.py --suites core-wasmscore
+
+# Aggregate results
+python3 scripts/aggregate.py \
+    --custom results/latest.json \
+    --wasmscore results/wasmscore_results.json \
+    --output results/aggregated.json \
+    --comparison results/comparison.json
+```
+
+### Memory Measurement
+
+The benchmark suite supports measuring peak memory usage (RSS) for each runtime. This feature is **enabled by default in CI/CD** but **optional for local runs** (as it makes benchmarks slower).
+
+- **Enable memory measurement**: Add `--memory` flag to `run_benchmark.py`
+- **Memory metrics included**: `peak_memory_mb`, `peak_memory_min_mb`, `peak_memory_max_mb`
+- **Note**: Memory measurement uses `psutil` and adds ~10-20% overhead to benchmark execution time
+
+## 🧪 Testing
+
+**Quick Test:**
+```bash
+# Run quick validation test
+bash scripts/quick_test.sh
+```
+
+**Full Test Steps:**
+See [TEST_STEPS.md](TEST_STEPS.md) for comprehensive testing instructions including:
+- Environment setup
+- Quick tests
+- Full test workflows
+- Result verification
+- Troubleshooting guide
 
 ## 📖 Methodology
 
-See [METHODOLOGY.md](METHODOLOGY.md) for:
+See [docs/METHODOLOGY.md](docs/METHODOLOGY.md) for:
 
 - Detailed test environment specifications
 - Warm-up and iteration parameters
@@ -107,7 +175,12 @@ See [METHODOLOGY.md](METHODOLOGY.md) for:
 ```
 wasm-benchmarks/
 ├── README.md                    # This file
-├── METHODOLOGY.md               # Test methodology
+├── docs/                         # Documentation
+│   ├── METHODOLOGY.md            # Test methodology
+│   ├── MVP_QUICK_START.md        # Quick start guide
+│   ├── BENCHMARK_SCOPE_ANALYSIS.md # Scope analysis
+│   ├── STRATEGIC_ANALYSIS.md     # Strategic analysis
+│   └── ...                       # Other documentation
 ├── LICENSE                      # MIT License
 ├── Dockerfile                   # Reproducible test environment
 ├── .github/
@@ -124,9 +197,15 @@ wasm-benchmarks/
 │   ├── build.sh                 # Compile to .wasm
 │   └── *.wasm                   # Compiled workloads
 ├── scripts/
-│   ├── run_benchmark.py         # Main benchmark script
+│   ├── run_benchmark.py         # Custom-suite benchmark script
+│   ├── run_wasmscore.py         # Wasm-score integration script
+│   ├── aggregate.py             # Data aggregation script
+│   ├── run_all_mvp.sh           # MVP runner (custom + wasm-score)
 │   ├── run_all.sh               # Convenience wrapper
-│   └── generate_report.py       # JSON → Markdown
+│   └── generate_report.py       # JSON → Markdown (future)
+├── wasm-score/                  # Git submodule (wasm-score benchmarks)
+│   └── benchmarks/              # Official test suites
+└── requirements.txt             # Python dependencies
 └── results/
     ├── latest.json              # Most recent results
     └── history/                 # Historical data

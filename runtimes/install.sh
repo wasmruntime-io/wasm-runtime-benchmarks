@@ -185,6 +185,59 @@ install_wasm3() {
 }
 
 # =============================================================================
+# Install WAMR (WebAssembly Micro Runtime)
+# =============================================================================
+
+install_wamr() {
+    log_info "Installing WAMR..."
+    
+    if command -v iwasm &> /dev/null; then
+        log_info "WAMR already installed"
+        return 0
+    fi
+    
+    # WAMR requires building from source
+    log_warn "WAMR installation requires building from source."
+    log_info "Clone: git clone https://github.com/bytecodealliance/wasm-micro-runtime.git"
+    log_info "Build: cd wasm-micro-runtime && mkdir build && cd build && cmake .. && make"
+    log_info "The binary will be at: build/iwasm"
+    
+    return 0
+}
+
+# =============================================================================
+# Install Wasmi
+# =============================================================================
+
+install_wasmi() {
+    log_info "Installing Wasmi..."
+    
+    if command -v wasmi &> /dev/null; then
+        log_info "Wasmi already installed"
+        return 0
+    fi
+    
+    # Wasmi is a Rust crate, can be installed via cargo
+    if ! command -v cargo &> /dev/null; then
+        log_error "cargo not found. Install Rust first."
+        return 1
+    fi
+    
+    log_info "Installing Wasmi via cargo..."
+    cargo install wasmi-cli --locked
+    
+    if command -v wasmi &> /dev/null; then
+        log_info "Wasmi installed: $(wasmi --version 2>/dev/null || echo 'installed')"
+    else
+        log_warn "Wasmi installation may have failed. You can also build from source:"
+        log_info "Clone: git clone https://github.com/wasmi-labs/wasmi.git"
+        log_info "Build: cd wasmi && cargo build --release"
+    fi
+    
+    return 0
+}
+
+# =============================================================================
 # Install wasm32-wasi target for Rust
 # =============================================================================
 
@@ -225,6 +278,8 @@ main() {
         install_wasmedge
         install_wazero
         install_wasm3
+        install_wamr
+        install_wasmi
         install_rust_wasi_target
     else
         echo ""
@@ -234,7 +289,9 @@ main() {
         echo "  3. WasmEdge"
         echo "  4. wazero"
         echo "  5. Wasm3"
-        echo "  6. Rust wasm32-wasi target"
+        echo "  6. WAMR"
+        echo "  7. Wasmi"
+        echo "  8. Rust wasm32-wasi target"
         echo "  0. Exit"
         echo ""
         read -p "Enter numbers separated by space (e.g., '1 2 3'): " -a choices
@@ -246,7 +303,9 @@ main() {
                 3) install_wasmedge ;;
                 4) install_wazero ;;
                 5) install_wasm3 ;;
-                6) install_rust_wasi_target ;;
+                6) install_wamr ;;
+                7) install_wasmi ;;
+                8) install_rust_wasi_target ;;
                 0) exit 0 ;;
                 *) log_warn "Unknown option: $choice" ;;
             esac
@@ -264,6 +323,8 @@ main() {
     command -v wasmedge &> /dev/null && echo "  ✓ WasmEdge: $(wasmedge --version 2>/dev/null | head -1)"
     command -v wazero &> /dev/null && echo "  ✓ wazero: installed"
     command -v wasm3 &> /dev/null && echo "  ✓ Wasm3: installed"
+    command -v iwasm &> /dev/null && echo "  ✓ WAMR: installed"
+    command -v wasmi &> /dev/null && echo "  ✓ Wasmi: $(wasmi --version 2>/dev/null || echo 'installed')"
     echo ""
     echo "Next steps:"
     echo "  1. cd workloads && ./build.sh"
