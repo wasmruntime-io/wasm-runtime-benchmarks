@@ -20,7 +20,9 @@ on:
 jobs:
   benchmark:
     runs-on: ubuntu-22.04
-    
+    permissions:
+      contents: write
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,7 +39,7 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-action@stable
         with:
-          targets: wasm32-wasi
+          targets: wasm32-wasip1
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -69,6 +71,8 @@ jobs:
         run: |
           cd workloads
           chmod +x build.sh
+          # Ensure wasm32-wasip1 target is installed (build.sh will add it, but ensure it's available)
+          rustup target add wasm32-wasip1 || true
           ./build.sh
 
       - name: Run Benchmarks
