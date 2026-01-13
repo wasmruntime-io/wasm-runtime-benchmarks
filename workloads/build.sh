@@ -73,6 +73,10 @@ echo ""
 
 # Build all workloads
 build_workload "noop"
+build_workload "simple_execution"
+build_workload "hash_computation"
+build_workload "string_ops"
+build_workload "base64"
 build_workload "fibonacci"
 build_workload "memory_ops"
 

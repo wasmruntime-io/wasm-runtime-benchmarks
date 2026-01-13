@@ -49,8 +49,8 @@ RUNTIMES = {
         "subdir": "bin",  # Binary is in bin/ subdirectory
     },
     "wasmedge": {
-        "cmd": ["wasmedge"],
-        "invoke_flag": None,  # WasmEdge uses different syntax
+        "cmd": ["wasmedge", "--reactor"],
+        "invoke_flag": None,  # WasmEdge uses --reactor <wasm_file> <function_name>
         "binary_name": "wasmedge",
         "subdir": "bin",
     },
@@ -86,6 +86,26 @@ WORKLOADS = {
         "file": "noop.wasm",
         "function": "run",
         "description": "Cold start measurement",
+    },
+    "simple_execution": {
+        "file": "simple_execution.wasm",
+        "function": "run",
+        "description": "Lightweight steady-state execution (~10ms)",
+    },
+    "hash_computation": {
+        "file": "hash_computation.wasm",
+        "function": "run",
+        "description": "Cryptographic hash computation (1MB)",
+    },
+    "string_ops": {
+        "file": "string_ops.wasm",
+        "function": "run",
+        "description": "String manipulation operations",
+    },
+    "base64": {
+        "file": "base64.wasm",
+        "function": "run",
+        "description": "Base64 encoding/decoding (64KB)",
     },
     "fibonacci": {
         "file": "fibonacci.wasm",
@@ -222,11 +242,15 @@ def run_wasm(runtime: str, wasm_file: Path, function: str = "run", measure_memor
     # Build command: [binary_path, ...rest of cmd args]
     cmd = [binary_path] + config["cmd"][1:]  # Skip the binary name, use actual path
     
-    # Add invoke flag if needed
-    if config["invoke_flag"]:
-        cmd.extend([config["invoke_flag"], function])
-    
-    cmd.append(str(wasm_file))
+    # Special handling for WasmEdge (uses --reactor <wasm_file> <function_name>)
+    if runtime == "wasmedge":
+        cmd.append(str(wasm_file))
+        cmd.append(function)
+    else:
+        # Add invoke flag if needed
+        if config["invoke_flag"]:
+            cmd.extend([config["invoke_flag"], function])
+        cmd.append(str(wasm_file))
     
     start = time.perf_counter_ns()
     peak_memory_mb = None
@@ -337,6 +361,7 @@ def benchmark_workload(
         return {"error": "No valid results"}
     
     # Calculate statistics
+    sorted_results = sorted(results)
     stats = {
         "iterations": iterations,
         "warmup": warmup,
@@ -345,7 +370,8 @@ def benchmark_workload(
         "stddev_ms": round(statistics.stdev(results) if len(results) > 1 else 0, 2),
         "min_ms": round(min(results), 2),
         "max_ms": round(max(results), 2),
-        "p95_ms": round(sorted(results)[int(len(results) * 0.95)], 2),
+        "p95_ms": round(sorted_results[int(len(sorted_results) * 0.95)], 2),
+        "p99_ms": round(sorted_results[int(len(sorted_results) * 0.99)], 2),
     }
     
     # Add memory statistics if measured

@@ -66,6 +66,14 @@ jobs:
           echo "$HOME/.wasmedge/bin" >> $GITHUB_PATH
           echo "$(go env GOPATH)/bin" >> $GITHUB_PATH
 
+      - name: Verify Runtimes Installation
+        run: |
+          echo "Verifying runtime installations..."
+          wasmtime --version || (echo "❌ Wasmtime not found" && exit 1)
+          wasmer --version || (echo "❌ Wasmer not found" && exit 1)
+          wasmedge --version || (echo "❌ WasmEdge not found" && exit 1)
+          echo "✅ All runtimes installed successfully"
+
       # Build and Run
       - name: Build Workloads
         run: |
@@ -78,6 +86,7 @@ jobs:
       - name: Run Benchmarks
         run: |
           python3 scripts/run_benchmark.py \
+            --runtimes wasmtime,wasmedge,wasmer \
             --iterations ${{ github.event.inputs.iterations || '50' }} \
             --memory \
             --compare \
